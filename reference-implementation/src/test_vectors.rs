@@ -1,5 +1,4 @@
 use crate::*;
-use rand;
 use serde::{Deserialize, Serialize};
 
 mod optional_hex {
@@ -215,33 +214,24 @@ impl TestVector {
         H: Kdf,
         A: Aead,
     {
-        use rand::RngCore;
-
         // Fixed test values
         let info = b"4f6465206f6e2061204772656369616e2055726e";
         let pt = b"4265617574792069732074727574682c20747275746820626561757479";
         let aad_base = b"Count-";
         let exporter_context_base = b"pseudorandom";
 
-        // Generate random seed for recipient key pair
-        let mut rng = rand::rng();
-        let ikm_r = {
-            // Use the KEM's seed size
-            let mut seed = vec![0u8; K::N_SK];
-            rng.fill_bytes(&mut seed);
-            seed
-        };
+        // Deterministically generate the required entropy
+        let suite_id = Instance::<K, H, A>::suite_id();
+        let ikm_r_seed = concat(&[b"HPKE", &suite_id, &[u8::from(mode)], b"ikmR"]);
+        let ikm_e_seed = concat(&[b"HPKE", &suite_id, &[u8::from(mode)], b"ikmE"]);
+        let ikm_r = Shake256Core::derive(&ikm_r_seed, K::N_SK);
+        let ikm_e = Shake256Core::derive(&ikm_e_seed, K::N_RANDOM);
 
         // Derive key pair from seed
         let (sk_r, pk_r) = K::derive_key_pair(&ikm_r);
 
         // Perform encapsulation
-        let mut ikm_e = vec![0u8; K::N_RANDOM];
-        rng.fill_bytes(&mut ikm_e);
         let (shared_secret, enc) = K::encap_derand(&pk_r, &ikm_e);
-
-        // Create context
-        let suite_id = Instance::<K, H, A>::suite_id();
 
         // Key schedule
         let (key, base_nonce, exporter_secret) = H::combine_secrets(
@@ -360,6 +350,7 @@ impl TestVector {
             // ML-KEM-768 combinations
             (0x0041, 0x0001, 0x0001) => self.v::<MlKem768, HkdfSha256, Aes128Gcm>(),
             (0x0041, 0x0001, 0xffff) => self.v::<MlKem768, HkdfSha256, ExportOnly>(),
+            (0x0041, 0x0002, 0x0002) => self.v::<MlKem768, HkdfSha384, Aes256Gcm>(),
 
             // ML-KEM-1024 combinations
             (0x0042, 0x0002, 0x0002) => self.v::<MlKem1024, HkdfSha384, Aes256Gcm>(),
@@ -368,10 +359,12 @@ impl TestVector {
             // MLKEM768-P256 combinations
             (0x0050, 0x0011, 0x0001) => self.v::<MlKem768P256, Shake256, Aes128Gcm>(),
             (0x0050, 0x0011, 0xffff) => self.v::<MlKem768P256, Shake256, ExportOnly>(),
+            (0x0050, 0x0002, 0x0002) => self.v::<MlKem768P256, HkdfSha384, Aes256Gcm>(),
 
             // MLKEM768-X25519 combinations
             (0x647a, 0x0011, 0x0001) => self.v::<MlKem768X25519, Shake256, Aes128Gcm>(),
             (0x647a, 0x0011, 0xffff) => self.v::<MlKem768X25519, Shake256, ExportOnly>(),
+            (0x647a, 0x0002, 0x0002) => self.v::<MlKem768X25519, HkdfSha384, Aes256Gcm>(),
 
             // MLKEM1024-P384 combinations
             (0x0051, 0x0011, 0x0002) => self.v::<MlKem1024P384, Shake256, Aes256Gcm>(),
@@ -504,5 +497,10 @@ mod tests {
         test::<MlKem768P256, Shake128, Aes256Gcm>();
         test::<MlKem768X25519, Shake256, ChaChaPoly>();
         test::<MlKem1024, TurboShake256, Aes128Gcm>();
+
+        // ML-KEM-768 KEMs with HKDF-SHA384 and AES-256-GCM, as used by MLS
+        test::<MlKem768, HkdfSha384, Aes256Gcm>();
+        test::<MlKem768P256, HkdfSha384, Aes256Gcm>();
+        test::<MlKem768X25519, HkdfSha384, Aes256Gcm>();
     }
 }
