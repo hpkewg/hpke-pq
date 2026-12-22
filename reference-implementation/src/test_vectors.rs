@@ -1,5 +1,4 @@
 use crate::*;
-use rand;
 use serde::{Deserialize, Serialize};
 
 mod optional_hex {
@@ -215,33 +214,30 @@ impl TestVector {
         H: Kdf,
         A: Aead,
     {
-        use rand::RngCore;
-
         // Fixed test values
         let info = b"4f6465206f6e2061204772656369616e2055726e";
         let pt = b"4265617574792069732074727574682c20747275746820626561757479";
         let aad_base = b"Count-";
         let exporter_context_base = b"pseudorandom";
 
-        // Generate random seed for recipient key pair
-        let mut rng = rand::rng();
-        let ikm_r = {
-            // Use the KEM's seed size
-            let mut seed = vec![0u8; K::N_SK];
-            rng.fill_bytes(&mut seed);
-            seed
-        };
+        // Create context
+        let suite_id = Instance::<K, H, A>::suite_id();
+
+        // Derive deterministic seeds per ciphersuite and mode
+        let ikm_r = Shake256Core::derive(
+            &concat(&[b"HPKE-PQ!", &suite_id, &[u8::from(mode)], b"ikmR"]),
+            K::N_SK,
+        );
 
         // Derive key pair from seed
         let (sk_r, pk_r) = K::derive_key_pair(&ikm_r);
 
         // Perform encapsulation
-        let mut ikm_e = vec![0u8; K::N_RANDOM];
-        rng.fill_bytes(&mut ikm_e);
+        let ikm_e = Shake256Core::derive(
+            &concat(&[b"HPKE-PQ!", &suite_id, &[u8::from(mode)], b"ikmE"]),
+            K::N_RANDOM,
+        );
         let (shared_secret, enc) = K::encap_derand(&pk_r, &ikm_e);
-
-        // Create context
-        let suite_id = Instance::<K, H, A>::suite_id();
 
         // Key schedule
         let (key, base_nonce, exporter_secret) = H::combine_secrets(
