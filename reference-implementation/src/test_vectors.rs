@@ -220,23 +220,17 @@ impl TestVector {
         let aad_base = b"Count-";
         let exporter_context_base = b"pseudorandom";
 
-        // Create context
+        // Deterministically generate the required entropy
         let suite_id = Instance::<K, H, A>::suite_id();
-
-        // Derive deterministic seeds per ciphersuite and mode
-        let ikm_r = Shake256Core::derive(
-            &concat(&[b"HPKE-PQ!", &suite_id, &[u8::from(mode)], b"ikmR"]),
-            K::N_SK,
-        );
+        let ikm_r_seed = concat(&[b"HPKE", &suite_id, &[u8::from(mode)], b"ikmR"]);
+        let ikm_e_seed = concat(&[b"HPKE", &suite_id, &[u8::from(mode)], b"ikmE"]);
+        let ikm_r = Shake256Core::derive(&ikm_r_seed, K::N_SK);
+        let ikm_e = Shake256Core::derive(&ikm_e_seed, K::N_RANDOM);
 
         // Derive key pair from seed
         let (sk_r, pk_r) = K::derive_key_pair(&ikm_r);
 
         // Perform encapsulation
-        let ikm_e = Shake256Core::derive(
-            &concat(&[b"HPKE-PQ!", &suite_id, &[u8::from(mode)], b"ikmE"]),
-            K::N_RANDOM,
-        );
         let (shared_secret, enc) = K::encap_derand(&pk_r, &ikm_e);
 
         // Key schedule
