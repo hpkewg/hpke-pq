@@ -417,6 +417,11 @@ impl TestVector {
         // Create suite ID
         let suite_id = Instance::<K, H, A>::suite_id();
 
+        // Verify the suite ID matches, if the vector provides one (RFC 9180 vectors don't)
+        if !self.suite_id.is_empty() && self.suite_id != suite_id {
+            return Err("Computed suite ID doesn't match suite_id".to_string());
+        }
+
         // Verify derive_key_pair if ikm_r is provided
         let (sk_r, pk_r) = K::derive_key_pair(&self.ikm_r);
 
@@ -430,6 +435,22 @@ impl TestVector {
         let pk_rm = K::serialize_public_key(&pk_r);
         if pk_rm != self.pk_rm {
             return Err("Derived public key doesn't match pkRm".to_string());
+        }
+
+        // Verify the derandomized encapsulation matches
+        let (shared_secret, enc) = K::encap_derand(&pk_r, &self.ikm_e);
+        if enc != self.enc {
+            return Err("Encapsulated key doesn't match enc".to_string());
+        }
+
+        if shared_secret != self.shared_secret {
+            return Err("Encapsulated shared secret doesn't match shared_secret".to_string());
+        }
+
+        // Verify decapsulation recovers the shared secret
+        let shared_secret = K::decap(&self.enc, &sk_r);
+        if shared_secret != self.shared_secret {
+            return Err("Decapsulated shared secret doesn't match shared_secret".to_string());
         }
 
         // Create a receiver context using private key deserialization
@@ -446,6 +467,19 @@ impl TestVector {
             }
         };
 
+        // Verify the key schedule outputs match
+        if ctx.key != self.key {
+            return Err("Derived key doesn't match key".to_string());
+        }
+
+        if ctx.base_nonce != self.base_nonce {
+            return Err("Derived base nonce doesn't match base_nonce".to_string());
+        }
+
+        if ctx.exporter_secret != self.exporter_secret {
+            return Err("Derived exporter secret doesn't match exporter_secret".to_string());
+        }
+
         // Verify encryption vectors (skip for export-only mode)
         if A::ID != [0xff, 0xff] {
             for (i, enc_vec) in self.encryptions.iter().enumerate() {
@@ -458,7 +492,7 @@ impl TestVector {
         // Verify export vectors
         for (i, exp_vec) in self.exports.iter().enumerate() {
             exp_vec
-                .verify::<H>(&suite_id, &self.exporter_secret)
+                .verify::<H>(&suite_id, &ctx.exporter_secret)
                 .map_err(|e| format!("Export vector {} verification failed: {}", i, e))?;
         }
 
@@ -504,5 +538,36 @@ mod tests {
         test::<MlKem768P256, Shake128, Aes256Gcm>();
         test::<MlKem768X25519, Shake256, ChaChaPoly>();
         test::<MlKem1024, TurboShake256, Aes128Gcm>();
+    }
+
+    fn tamper(field: fn(&mut TestVector) -> &mut Vec<u8>) -> String {
+        let mut test_vector = TestVector::new::<MlKem768, HkdfSha256, Aes128Gcm>();
+        field(&mut test_vector)[0] ^= 0x01;
+        test_vector.verify().unwrap_err()
+    }
+
+    #[test]
+    fn test_tampered() {
+        assert_eq!(
+            tamper(|tv| &mut tv.suite_id),
+            "Computed suite ID doesn't match suite_id"
+        );
+        assert_eq!(
+            tamper(|tv| &mut tv.enc),
+            "Encapsulated key doesn't match enc"
+        );
+        assert_eq!(
+            tamper(|tv| &mut tv.shared_secret),
+            "Encapsulated shared secret doesn't match shared_secret"
+        );
+        assert_eq!(tamper(|tv| &mut tv.key), "Derived key doesn't match key");
+        assert_eq!(
+            tamper(|tv| &mut tv.base_nonce),
+            "Derived base nonce doesn't match base_nonce"
+        );
+        assert_eq!(
+            tamper(|tv| &mut tv.exporter_secret),
+            "Derived exporter secret doesn't match exporter_secret"
+        );
     }
 }
