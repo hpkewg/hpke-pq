@@ -15,6 +15,7 @@ fn generate_test_vectors() -> TestVectors {
     vectors.push(TestVector::new::<MlKem768P256, HkdfSha256, Aes128Gcm>());
     vectors.push(TestVector::new::<MlKem768X25519, HkdfSha256, ChaChaPoly>());
     vectors.push(TestVector::new::<MlKem1024P384, HkdfSha384, Aes256Gcm>());
+    vectors.push(TestVector::new::<MlKem1024P521, HkdfSha512, Aes256Gcm>());
 
     // Single-stage KDFs
     vectors.push(TestVector::new::<DhkemP256HkdfSha256, Shake128, Aes128Gcm>());

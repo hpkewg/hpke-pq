@@ -56,6 +56,7 @@ fn kem_name(kem_id: u16) -> &'static str {
         0x0042 => "ML-KEM-1024",
         0x0050 => "MLKEM768-P256",
         0x0051 => "MLKEM1024-P384",
+        0x0052 => "MLKEM1024-P521",
         0x647a => "MLKEM768-X25519",
         _ => "Unknown KEM",
     }

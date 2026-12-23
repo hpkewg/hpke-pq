@@ -377,6 +377,10 @@ impl TestVector {
             (0x0051, 0x0011, 0x0002) => self.v::<MlKem1024P384, Shake256, Aes256Gcm>(),
             (0x0051, 0x0011, 0xffff) => self.v::<MlKem1024P384, Shake256, ExportOnly>(),
 
+            // MLKEM1024-P521 combinations
+            (0x0052, 0x0011, 0x0002) => self.v::<MlKem1024P521, Shake256, Aes256Gcm>(),
+            (0x0052, 0x0011, 0xffff) => self.v::<MlKem1024P521, Shake256, ExportOnly>(),
+
             // Combinations that appear in the tests
             // TODO(RLB): Refactor so that all the enumeration here is unnecessary.  Probably need
             // to rewrite the KEM traits so that we can pass a `Box<dyn Kem>`.
@@ -392,6 +396,7 @@ impl TestVector {
             (0x0050, 0x0001, 0x0001) => self.v::<MlKem768P256, HkdfSha256, Aes128Gcm>(),
             (0x0050, 0x0010, 0x0002) => self.v::<MlKem768P256, Shake128, Aes256Gcm>(),
             (0x0051, 0x0002, 0x0002) => self.v::<MlKem1024P384, HkdfSha384, Aes256Gcm>(),
+            (0x0052, 0x0003, 0x0002) => self.v::<MlKem1024P521, HkdfSha512, Aes256Gcm>(),
             (0x647a, 0x0001, 0x0003) => self.v::<MlKem768X25519, HkdfSha256, ChaChaPoly>(),
             (0x647a, 0x0011, 0x0003) => self.v::<MlKem768X25519, Shake256, ChaChaPoly>(),
 
@@ -493,6 +498,7 @@ mod tests {
         test::<MlKem768P256, HkdfSha256, Aes128Gcm>();
         test::<MlKem768X25519, HkdfSha256, ChaChaPoly>();
         test::<MlKem1024P384, HkdfSha384, Aes256Gcm>();
+        test::<MlKem1024P521, HkdfSha512, Aes256Gcm>();
 
         // Single-stage KDFs
         test::<DhkemP256HkdfSha256, Shake128, Aes128Gcm>();
