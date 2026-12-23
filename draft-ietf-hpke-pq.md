@@ -143,7 +143,7 @@ We generally use the terminology defined in the HPKE specification
 There are two meanings of "hybrid" in this document.  In the context of "hybrid
 public key encryption", it refers to the combination of an asymmetric KEM
 operation and a symmetric AEAD operation.  In the context of "PQ/T hybrid",
-refers to the combination of PQ and traditional KEMs.  For clarity, we always
+it refers to the combination of PQ and traditional KEMs.  For clarity, we always
 use "HPKE" for the former, and "PQ/T hybrid" for the latter.
 
 # ML-KEM
@@ -191,9 +191,10 @@ def GenerateKeyPair():
 ~~~
 
 The `SerializePublicKey`, `DeserializePublicKey`, `SerializePrivateKey`, and
-`DeserializePrivateKey` functions are both the identity function, since the
-ML-KEM already uses fixed-length byte strings for public encapsulation keys.
-The length of the byte string is determined by the ML-KEM parameter set in use.
+`DeserializePrivateKey` functions are all the identity function, since ML-KEM
+encapsulation keys and decapsulation keys (in the 64-byte seed format) are
+already fixed-length byte strings.  The length of an encapsulation key is
+determined by the ML-KEM parameter set in use.
 
 The `Encap` function corresponds to the function `ML-KEM.Encaps` in
 {{FIPS203}}, where an ML-KEM encapsulation key check failure causes an HPKE
@@ -440,7 +441,7 @@ algorithms and contains the following values:
    value.
 
 Deterministic encapsulation functions for ML-KEM and the hybrid KEMs are defined
-in {{Appendix B of CONCRETE}} via the generic construction in {{Appendix A of
+in {{Appendix A of CONCRETE}} via the generic construction in {{Appendix A of
 GENERIC}}.  The `EncapDerand()` function defined in {{HPKE}} corresponds to the
 `EncapsDerand()` function defined in {{GENERIC}}.
 
