@@ -652,6 +652,7 @@ pub type MlKem1024 = MlKemWithId<concrete_hybrid_kem::kem::MlKem1024, 0x0042>;
 
 pub type MlKem768P256 = KemWithId<concrete_hybrid_kem::MlKem768P256, 0x0050>;
 pub type MlKem1024P384 = KemWithId<concrete_hybrid_kem::MlKem1024P384, 0x0051>;
+pub type MlKem1024P521 = KemWithId<concrete_hybrid_kem::MlKem1024P521, 0x0052>;
 pub type MlKem768X25519 = KemWithId<concrete_hybrid_kem::MlKem768X25519, 0x647a>;
 
 #[cfg(test)]
@@ -690,5 +691,6 @@ mod test {
         test::<MlKem768P256>();
         test::<MlKem768X25519>();
         test::<MlKem1024P384>();
+        test::<MlKem1024P521>();
     }
 }

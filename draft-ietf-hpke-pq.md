@@ -34,7 +34,7 @@ author:
     email: durumcrustulum@gmail.com
 
 normative:
-  FIPS186: DOI.10.6028/NIST.FIPS.186-5
+  SP800-186: DOI.10.6028/NIST.SP.800-186
   FIPS202: DOI.10.6028/NIST.FIPS.202
   FIPS203: DOI.10.6028/NIST.FIPS.203
   GENERIC: I-D.irtf-cfrg-hybrid-kems
@@ -117,9 +117,10 @@ allows HPKE to provide post-quantum security, as discussed in
 * X25519 + ML-KEM-768
 * P-256 + ML-KEM-768
 * P-384 + ML-KEM-1024
+* P-521 + ML-KEM-1024
 
-ML-KEM, X25519, and P-256/P-384 are defined in {{FIPS203}}, {{!RFC7748}}, and
-{{FIPS186}}, respectively.
+ML-KEM, X25519, and P-256/P-384/P-521 are defined in {{FIPS203}},
+{{!RFC7748}}, and {{SP800-186}}, respectively.
 
 This selection of KEM algorithms was chosen to provide a reasonably consolidated
 set of algorithms (in the interest of broad interoperability), while still
@@ -128,6 +129,7 @@ allowing HPKE users flexibility along a few axes:
 * Pure PQ vs. PQ/T hybrid
 * CFRG-defined vs. NIST-defined elliptic curves
 * Different security levels (NIST category 3 vs. category 5)
+* Different traditional security levels with ML-KEM-1024 (P-384 vs. P-521)
 
 We also define HPKE KDF algorithms based on the SHA-3 family of hash functions.
 SHA-3 is used internally to ML-KEM, and so it could be convenient for HPKE users
@@ -239,6 +241,9 @@ MLKEM768-X25519:
 
 MLKEM1024-P384:
 : ML-KEM-1024 and P-384
+
+MLKEM1024-P521:
+: ML-KEM-1024 and P-521
 {: spacing="compact"}
 
 These KEMs satisfy the KEM interface defined in {{GENERIC}}.  This interface
@@ -273,6 +278,7 @@ LabeledDerive identifies the KEM in use:
 * MLKEM768-P256: `KEM\x00\x50` (hex: 4b454d0050)
 * MLKEM768-X25519: `KEM\x64\x7a` (hex: 4b454d647a)
 * MLKEM1024-P384: `KEM\x00\x51` (hex: 4b454d0051)
+* MLKEM1024-P521: `KEM\x00\x52` (hex: 4b454d0052)
 
 # Single-Stage KDFs
 
@@ -397,13 +403,14 @@ document.
 
 ## PQ/T Hybrid KEM Entries
 
-IANA is requested to replace the entry for the value `0x647a` and add two
-entries for values `0x0050` and `0x0051` with the following values:
+IANA is requested to replace the entry for the value `0x647a` and add three
+entries for values `0x0050`, `0x0051`, and `0x0052` with the following values:
 
 | Value  | KEM             | Nsecret | Nenc | Npk  | Nsk | Auth | Reference |
 |:-------|:----------------|:--------|:-----|:-----|:----|:-----|:----------|
 | 0x0050 | MLKEM768-P256   | 32      | 1153 | 1249 | 32  | no   | RFCXXXX   |
 | 0x0051 | MLKEM1024-P384  | 32      | 1665 | 1665 | 32  | no   | RFCXXXX   |
+| 0x0052 | MLKEM1024-P521  | 32      | 1701 | 1701 | 32  | no   | RFCXXXX   |
 | 0x647a | MLKEM768-X25519 | 32      | 1120 | 1216 | 32  | no   | RFCXXXX   |
 {: #pqt-iana-table title="PQ/T hybrid entries for the HPKE KEM Identifiers table" }
 
